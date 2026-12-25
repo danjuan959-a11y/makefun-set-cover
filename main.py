@@ -11,13 +11,13 @@
 # removal; bound below by subset sizes and by dual weights (coordinate
 # ascent on the fractional packing LP, starting from uniform weights);
 # then iterative-deepening DFS from the lower bound, branching on the
-# uncovered element in the fewest subsets, candidates by descending
-# gain, pruned by two greedy packing bounds (elements no two of which
+# uncovered element in the fewest subsets, candidates sorted in place
+# by descending gain, pruned by two greedy packing bounds (elements no
+# two of which
 # share a subset, in degree order and in neighbourhood-size order),
 # the size bound, and a transposition table of failed uncovered masks
 # with the largest room they failed in.
 import os
-from operator import neg
 
 
 def solve_one(U, masks):
@@ -122,12 +122,10 @@ def solve_one(U, masks):
             if uncovered & bit:
                 best_e = e
                 break
-        cands = elem_masks[best_e]
-        gains = [s & uncovered for s in cands]
-        pairs = sorted(zip(map(neg, map(int.bit_count, gains)),
-                           range(len(cands))))
-        for _, j in pairs:
-            if dfs(uncovered & ~cands[j], room - 1):
+        cands = sorted(elem_masks[best_e],
+                       key=lambda m: -(m & uncovered).bit_count())
+        for c in cands:
+            if dfs(uncovered & ~c, room - 1):
                 return True
         failed[uncovered] = room
         return False
